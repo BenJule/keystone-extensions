@@ -12,6 +12,7 @@ test "$(ls /sys/class/net | sort | tr '\n' ' ')" = "lo "
 test -z "$(git -C "$core" status --porcelain --untracked-files=all)"
 test -f "$candidate/adapters/keystone-web/ExtensionServices.tsx"
 cp "$candidate/adapters/keystone-web/ExtensionServices.tsx" "$core/web/src/components/"
+cp "$candidate/adapters/keystone-web/ExtensionServices.test.ts" "$core/web/src/components/"
 python3 - "$core/web/src/App.tsx" <<'PY'
 import sys
 from pathlib import Path
