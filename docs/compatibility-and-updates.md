@@ -76,3 +76,7 @@ signature as unsigned, while the target commit signature is verified with
 reason valid. The two outcomes are intentionally not collapsed into one
 release trust flag. The published release is currently not marked immutable
 and has no uploaded release assets with per-asset digests.
+
+## Backup evidence gate
+
+Backup evidence must identify the intended guest and archive, use timezone-aware timestamps, and be no older than the configured maximum (default 24 hours). Integrity, required-path coverage and an isolated restore test must all pass. Archive presence alone is insufficient. Restore tests must never start a duplicate adopted device on the production network. The policy helper does not create, restore or authenticate backups; a trusted local verifier must supply the evidence.
