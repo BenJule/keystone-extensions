@@ -64,3 +64,9 @@ reported immutable=false. Therefore this is an exact commit match, not a
 signed-source or immutable-release trust assertion. No update is authorized.
 The extensions repository currently returns HTTP 404 for its latest stable
 release endpoint and is reported as NO_STABLE_RELEASE.
+
+GitHub's commit-object verification is checked separately from annotated-tag
+verification. A signed commit does not imply a signed release tag, and a signed
+tag does not imply an immutable GitHub Release. Each signal is reported
+independently. This project intentionally does not store raw signatures or
+signed payloads in its status output.
