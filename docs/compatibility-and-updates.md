@@ -70,3 +70,7 @@ verification. A signed commit does not imply a signed release tag, and a signed
 tag does not imply an immutable GitHub Release. Each signal is reported
 independently. This project intentionally does not store raw signatures or
 signed payloads in its status output.
+
+## Backup evidence gate
+
+Backup evidence must identify the intended guest and archive, use timezone-aware timestamps, and be no older than the configured maximum (default 24 hours). Integrity, required-path coverage and an isolated restore test must all pass. Archive presence alone is insufficient. Restore tests must never start a duplicate adopted device on the production network. The policy helper does not create, restore or authenticate backups; a trusted local verifier must supply the evidence.
