@@ -22,6 +22,8 @@ S3SYSTEM Keystone Extensions
 
 ## Initial adapter contract
 
+The current implementation lives in `src/keystone_extensions/ingress.py`. It is loopback-only, authenticated, and persists only a minimal event index. It deliberately omits free-form content and all identity/media fields. It is not connected to the production webhook until the existing diagnostic relay can be preserved through a tested fan-out/outbox.
+
 The first adapter will accept only documented Keystone event notifications. Before implementation is enabled, verify against the exact supported Keystone version:
 
 - authentication/signature or another defensible request-authentication mechanism;
@@ -43,7 +45,9 @@ The v0.1.14 release notes document cameraName, eventTimestampMs, optional bounde
 5. Persist only the minimum metadata required by enabled features.
 6. Retrieve frames only when required, with request and byte budgets.
 7. Run local workers asynchronously with bounded queues and explicit timeouts.
-8. Emit normalized results to downstream systems through independent opt-in adapters.
+8. Emit normalized results through a durable outbox to independent opt-in adapters.
+
+The current outbox persists only a fixed identity-free event envelope. The optional relay dispatcher can forward to the existing loopback diagnostic relay using its dedicated local key. It uses a lease, exponential retry, dead-letter state and a short freshness window. The outbox commit is in the same SQLite transaction as the event row.
 
 Failures must be observable and must not block Keystone's own event processing.
 

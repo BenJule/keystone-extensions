@@ -6,15 +6,22 @@ All items below are planned unless explicitly marked otherwise.
 - [x] Public repository and project boundary.
 - [x] Update-safe architecture policy.
 - [x] Privacy and compatibility rules.
-- [ ] Define and test exact Keystone webhook contract.
-- [ ] Add local development fixture with synthetic events only.
+- [x] Define the documented Keystone v0.1.14 webhook contract.
+- [x] Authenticated loopback-only HTTP ingress with body/content-type limits.
+- [x] Privacy-minimising normalized event envelope.
+- [x] SQLite event store with idempotency, retention and row cap.
+- [x] Prometheus metrics and systemd deployment template.
+- [x] Synthetic webhook contract tests.
+- [x] Add durable downstream outbox to preserve the existing diagnostic relay and HERMES path.
+- [ ] Run end-to-end tests against a disposable Keystone instance.
 
 ## Phase 1 — event adapter
-- [ ] Authenticated HTTP ingress.
-- [ ] Payload size/type limits and strict validation.
-- [ ] Idempotent event store with schema version.
+- [x] Authenticated HTTP ingress.
+- [x] Payload size/type limits and strict validation.
+- [x] Idempotent event store with schema version.
+- [x] Health, metrics and privacy-safe logs.
+- [x] Durable transactional outbox with bounded relay dispatcher, retries and dead-letter state.
 - [ ] Bounded event-frame retrieval adapter.
-- [ ] Health, metrics and structured privacy-safe logs.
 - [ ] End-to-end test against a disposable Keystone instance.
 
 ## Phase 2 — pet recognition (local, shadow-only)

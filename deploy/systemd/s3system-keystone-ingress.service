@@ -1,0 +1,36 @@
+[Unit]
+Description=S3SYSTEM Keystone Extensions event ingress
+Documentation=https://github.com/BenJule/keystone-extensions
+After=network.target
+
+[Service]
+Type=simple
+User=s3system-keystone-ext
+Group=s3system-keystone-ext
+EnvironmentFile=/etc/s3system/keystone-extensions.env
+Environment=PYTHONPATH=/opt/s3system/keystone-extensions/src
+ExecStart=/usr/bin/python3 -B -m keystone_extensions.ingress
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+StateDirectory=s3system-keystone-extensions
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/s3system-keystone-extensions
+MemoryMax=128M
+TasksMax=24
+CPUQuota=20%
+LimitNOFILE=1024
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

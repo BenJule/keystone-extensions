@@ -24,3 +24,6 @@ reference-gallery/
 *.key
 *.p12
 *.pfx
+.venv*/
+build/
+dist/
