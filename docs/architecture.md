@@ -44,8 +44,9 @@ The v0.1.14 release notes document cameraName, eventTimestampMs, optional bounde
 4. Deduplicate using a documented stable event identifier where available; otherwise do not claim exactly-once processing.
 5. Persist only the minimum metadata required by enabled features.
 6. Retrieve frames only when required, with request and byte budgets.
-7. Run local workers asynchronously with bounded queues and explicit timeouts.
-8. Emit normalized results through a durable outbox to independent opt-in adapters.
+7. Fetch short-lived event frames through the local loopback API when an enabled feature needs them. Validate frame type, timestamp, count and byte limits before handing bytes to an in-memory worker.
+8. Run local workers asynchronously with bounded queues and explicit timeouts.
+9. Emit normalized results through a durable outbox to independent opt-in adapters.
 
 The current outbox persists only a fixed identity-free event envelope. The optional relay dispatcher can forward to the existing loopback diagnostic relay using its dedicated local key. It uses a lease, exponential retry, dead-letter state and a short freshness window. The outbox commit is in the same SQLite transaction as the event row.
 

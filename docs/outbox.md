@@ -31,3 +31,7 @@ A relay HTTP 204 means the relay accepted or intentionally filtered the event; i
 ## Current status
 
 The outbox and sender are implemented and tested with synthetic events and a fake HTTP connection. The real local relay key is not configured in this repository, and the production Keystone webhook has not been changed. A complete live fan-out test is still required before activation.
+
+## Secret handling
+
+The ingress Bearer token is provided by systemd `LoadCredential=ingress-token:/etc/s3system/credentials/ingress-token`. The app reads it from `CREDENTIALS_DIRECTORY`; it refuses the legacy secret environment variable when credential mode is active. The optional relay key uses a second `LoadCredential=relay-key:...` entry in a systemd drop-in. Non-secret ports, paths and relay URL remain in the environment file.

@@ -41,6 +41,32 @@ class PayloadError(ValueError):
     """The request body does not match the supported Keystone event contract."""
 
 
+def _credential(name: str, legacy_env: str) -> str:
+    directory = os.environ.get("CREDENTIALS_DIRECTORY")
+    if directory is None:
+        return os.environ.get(legacy_env, "")
+    if not directory or not Path(directory).is_absolute():
+        raise RuntimeError("Invalid credentials directory")
+    if legacy_env in os.environ:
+        raise RuntimeError("Legacy secret environment variable is forbidden in credential mode")
+    try:
+        with (Path(directory) / name).open("rb") as stream:
+            raw = stream.read(4097)
+    except FileNotFoundError:
+        return ""
+    except OSError:
+        raise RuntimeError("Cannot read service credential") from None
+    if len(raw) > 4096:
+        raise RuntimeError("Service credential too large")
+    try:
+        value = raw.decode("ascii").rstrip("\r\n")
+    except UnicodeError:
+        raise RuntimeError("Invalid service credential encoding") from None
+    if not value or any(not 33 <= ord(c) <= 126 for c in value):
+        raise RuntimeError("Invalid service credential format")
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     token: str
@@ -77,7 +103,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
-        token = os.environ.get("S3SYSTEM_KEYSTONE_INGRESS_TOKEN", "")
+        token = _credential("ingress-token", "S3SYSTEM_KEYSTONE_INGRESS_TOKEN")
         if len(token) < MIN_TOKEN_LENGTH:
             raise RuntimeError(
                 "S3SYSTEM_KEYSTONE_INGRESS_TOKEN must contain at least 32 characters"
@@ -98,7 +124,14 @@ class Settings:
             raise RuntimeError("S3SYSTEM_KEYSTONE_INGRESS_PORT must be an integer") from exc
         if not 1024 <= port <= 65535:
             raise RuntimeError("Ingress port must be between 1024 and 65535")
-        return cls(token=token, database=database, host=host, port=port)
+        return cls(
+            token=token,
+            database=database,
+            host=host,
+            port=port,
+            relay_url=os.environ.get("S3SYSTEM_KEYSTONE_RELAY_URL") or None,
+            relay_key=_credential("relay-key", "S3SYSTEM_KEYSTONE_RELAY_KEY") or None,
+        )
 
 
 def _reject_constant(value: str) -> None:

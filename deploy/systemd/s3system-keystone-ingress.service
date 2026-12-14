@@ -7,6 +7,7 @@ After=network.target
 Type=simple
 User=s3system-keystone-ext
 Group=s3system-keystone-ext
+LoadCredential=ingress-token:/etc/s3system/credentials/ingress-token
 EnvironmentFile=/etc/s3system/keystone-extensions.env
 Environment=PYTHONPATH=/opt/s3system/keystone-extensions/src
 ExecStart=/usr/bin/python3 -B -m keystone_extensions.ingress

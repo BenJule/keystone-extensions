@@ -6,12 +6,13 @@ This guide is a deployment template, not an instruction to switch the live Keyst
 
 1. Create a dedicated service account and deploy the reviewed `src/keystone_extensions` package to `/opt/s3system/keystone-extensions/src`. The current runtime uses only the Python standard library, so no additional Python dependencies are required.
 2. Install the systemd unit from `deploy/systemd/s3system-keystone-ingress.service`.
-3. Create `/etc/s3system/keystone-extensions.env` from `deploy/example.env`.
-4. Generate a unique token with `openssl rand -hex 32`; never reuse the relay key or HERMES credential.
-5. Protect the environment file with root ownership and mode `0600`.
-6. Leave the optional relay variables unset until the existing local relay key and camera-filter behavior have been reviewed. To enable dispatch later, configure both `S3SYSTEM_KEYSTONE_RELAY_URL=http://127.0.0.1:18765/events` and `S3SYSTEM_KEYSTONE_RELAY_KEY` with the dedicated 64-character local relay key. Do not reuse the ingress Bearer token or upstream webhook credential.
-7. Start the service and verify only loopback is listening on port 18876.
-8. Test with synthetic payloads before configuring any production webhook.
+3. Create `/etc/s3system/keystone-extensions.env` from `deploy/example.env`. This file contains non-secret settings only.
+4. Create the systemd credential directory with root ownership and mode `0700`.
+5. Generate a dedicated ingress token with `openssl rand -hex 32` and store it in `/etc/s3system/credentials/ingress-token`, owned by root with mode `0600`. Do not put this token in the environment file.
+6. The systemd unit loads that file with `LoadCredential`; the application reads it from systemd's private credential directory. Never reuse the relay key or HERMES credential.
+7. Leave the optional relay URL unset until the existing local relay key and camera-filter behavior have been reviewed. To enable dispatch later, store the separate 64-character local relay key in a second root-only credential file, add a systemd drop-in with `LoadCredential=relay-key:/etc/s3system/credentials/relay-key`, and set `S3SYSTEM_KEYSTONE_RELAY_URL=http://127.0.0.1:18765/events` in the non-secret environment file. Do not reuse the ingress Bearer token or upstream webhook credential.
+8. Start the service and verify only loopback is listening on port 18876.
+9. Test with synthetic payloads before configuring any production webhook.
 
 The service unit runs as an unprivileged dedicated account, has a private state directory, strict filesystem protections, no Linux capabilities, and bounded memory/tasks/CPU.
 

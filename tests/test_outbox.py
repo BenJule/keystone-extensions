@@ -277,3 +277,33 @@ def test_outbox_expires_future_event_timestamp_before_relay(tmp_path):
     item = store.claim_outbox(now=now)
     assert item == {"expired": True}
     assert store.outbox_counts() == {"expired": 1}
+
+
+def test_relay_environment_configuration(monkeypatch, tmp_path):
+    monkeypatch.setenv("S3SYSTEM_KEYSTONE_INGRESS_TOKEN", "t" * 48)
+    monkeypatch.setenv("S3SYSTEM_KEYSTONE_INGRESS_DB", str(tmp_path / "events.db"))
+    monkeypatch.setenv("S3SYSTEM_KEYSTONE_RELAY_URL", "http://127.0.0.1:18765/events")
+    monkeypatch.setenv("S3SYSTEM_KEYSTONE_RELAY_KEY", "a" * 64)
+    settings = Settings.from_env()
+    assert settings.relay_url == "http://127.0.0.1:18765/events"
+    assert settings.relay_key == "a" * 64
+    monkeypatch.delenv("S3SYSTEM_KEYSTONE_RELAY_KEY")
+    with pytest.raises(RuntimeError, match="configured together"):
+        Settings.from_env()
+
+
+def test_systemd_credentials(monkeypatch, tmp_path):
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", str(tmp_path))
+    monkeypatch.delenv("S3SYSTEM_KEYSTONE_INGRESS_TOKEN", raising=False)
+    monkeypatch.delenv("S3SYSTEM_KEYSTONE_RELAY_KEY", raising=False)
+    monkeypatch.delenv("S3SYSTEM_KEYSTONE_RELAY_URL", raising=False)
+    with pytest.raises(RuntimeError, match="32 characters"):
+        Settings.from_env()
+    (tmp_path / "ingress-token").write_text("t" * 48 + "\n")
+    assert Settings.from_env().token == "t" * 48
+    (tmp_path / "relay-key").write_text("a" * 64)
+    monkeypatch.setenv("S3SYSTEM_KEYSTONE_RELAY_URL", "http://127.0.0.1:18765/events")
+    assert Settings.from_env().relay_key == "a" * 64
+    monkeypatch.setenv("S3SYSTEM_KEYSTONE_INGRESS_TOKEN", "x" * 48)
+    with pytest.raises(RuntimeError, match="forbidden"):
+        Settings.from_env()

@@ -28,14 +28,15 @@ The roadmap is incremental. A capability is not implemented merely because it ap
 The initial adapter is implemented in `src/keystone_extensions/ingress.py`.
 
 - Accepts the documented Keystone JSON webhook at `POST /v1/events`.
-- Requires a dedicated Bearer token and binds only to `127.0.0.1`.
+- Requires a dedicated Bearer token supplied through systemd `LoadCredential` and binds only to `127.0.0.1`.
 - Enforces a 64 KiB request limit, JSON content type, exactly one Content-Length and strict timestamp/identifier validation.
 - Stores only minimal event metadata in an extension-owned SQLite database (WAL, FULL synchronous commits, unique event key, 30-day retention and 100,000-row cap).
 - Drops camera names, free-form descriptions, attributes, identities, people, thumbnails and unknown fields. The raw body is never written to disk or logs.
 - Returns HTTP 202 after the durable commit; repeated event IDs do not create duplicate rows.
 - Exposes bounded-cardinality Prometheus counters at `/metrics` and liveness at `/healthz`.
+- Includes an optional loopback-only client for Keystone's event-frame API; frames are strictly bounded and remain in memory.
 
-The adapter and durable outbox are covered by 48 local tests on Python 3.12 and 3.13. See [the webhook contract](docs/keystone-webhook-contract.md), [outbox design](docs/outbox.md), and [deployment template](docs/deployment.md).
+The adapter, durable outbox and bounded event-frame client are covered by 75 local tests on Python 3.12 and 3.13. See [the webhook contract](docs/keystone-webhook-contract.md), [outbox design](docs/outbox.md), [event frames](docs/event-frames.md), and [deployment template](docs/deployment.md).
 
 A configured outbox dispatcher sends only a fixed, identity-free envelope to the existing relay at `127.0.0.1:18765`. The relay URL and its separate local key must be explicitly configured together. Delivery uses leases, bounded retries and a 90-second age window matching the relay's own freshness policy. The ingress still returns only after the event and outbox row have committed atomically.
 

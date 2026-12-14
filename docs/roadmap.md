@@ -21,7 +21,7 @@ All items below are planned unless explicitly marked otherwise.
 - [x] Idempotent event store with schema version.
 - [x] Health, metrics and privacy-safe logs.
 - [x] Durable transactional outbox with bounded relay dispatcher, retries and dead-letter state.
-- [ ] Bounded event-frame retrieval adapter.
+- [x] Bounded, loopback-only event-frame retrieval client with in-memory JPEG validation.
 - [ ] End-to-end test against a disposable Keystone instance.
 
 ## Phase 2 — pet recognition (local, shadow-only)
