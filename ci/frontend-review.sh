@@ -27,8 +27,9 @@ PY
 cd "$core/web"
 export npm_config_ignore_scripts=true npm_config_offline=true
 npm ci --offline --ignore-scripts --no-audit --no-fund
+export GOMAXPROCS=2 RAYON_NUM_THREADS=2 TOKIO_WORKER_THREADS=2 UV_THREADPOOL_SIZE=2
 npm run typecheck
-npm run lint
-npm test
+npm run lint -- --threads 2
+npm test -- --maxWorkers=2
 npm run build
 sha256sum ../src/keystone/ui/index.html
