@@ -70,3 +70,9 @@ verification. A signed commit does not imply a signed release tag, and a signed
 tag does not imply an immutable GitHub Release. Each signal is reported
 independently. This project intentionally does not store raw signatures or
 signed payloads in its status output.
+
+For the checked Keystone v0.1.14 release, GitHub reports the annotated tag
+signature as unsigned, while the target commit signature is verified with
+reason valid. The two outcomes are intentionally not collapsed into one
+release trust flag. The published release is currently not marked immutable
+and has no uploaded release assets with per-asset digests.
