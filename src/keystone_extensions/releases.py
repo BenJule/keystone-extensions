@@ -76,9 +76,25 @@ def resolve_tag(repo: str, tag: str, *, fetch_json=_github_json) -> dict:
             raise ValueError("invalid or cyclic Git object")
         seen.add(sha)
         if kind == "commit":
+            commit_data = fetch_json(
+                f"https://api.github.com/repos/{repo}/git/commits/{sha}"
+            )
+            if commit_data.get("sha") != sha:
+                raise ValueError("commit response SHA mismatch")
+            verification = commit_data.get("verification")
+            if isinstance(verification, dict):
+                commit_signature_verified = verification.get("verified") is True
+                commit_signature_reason = str(
+                    verification.get("reason") or "unknown"
+                )[:128]
+            else:
+                commit_signature_verified = False
+                commit_signature_reason = "verification_metadata_missing"
             return {"commit_sha": sha, "commit_resolved": True,
                     "tag_signature_verified": signature_verified,
-                    "tag_signature_reason": signature_reason}
+                    "tag_signature_reason": signature_reason,
+                    "commit_signature_verified": commit_signature_verified,
+                    "commit_signature_reason": commit_signature_reason}
         if kind != "tag":
             raise ValueError("release tag does not resolve to a commit")
         tag_data = fetch_json(f"https://api.github.com/repos/{repo}/git/tags/{sha}")
@@ -123,6 +139,7 @@ def discover(component: str, *, fetch_json=_github_json) -> dict:
             return {"status": "NO_STABLE_RELEASE", "repository": repo,
                     "tag": None, "commit_sha": None, "commit_resolved": False,
                     "tag_signature_verified": None, "tag_signature_reason": "no_release",
+                    "commit_signature_verified": None, "commit_signature_reason": "no_release",
                     "immutable": False, "assets": [], "installation_allowed": False}
         raise
     result = parse_release(json.dumps(data).encode())

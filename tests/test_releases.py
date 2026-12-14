@@ -34,7 +34,9 @@ def test_size():
 def test_resolve_lightweight_tag():
     from keystone_extensions.releases import resolve_tag, resolve_tag_commit
     commit = "a" * 40
-    def fake(_):
+    def fake(url):
+        if "/git/commits/" in url:
+            return {"sha": commit, "verification": {"verified": True, "reason": "valid"}}
         return {"object": {"sha": commit, "type": "commit"}}
     result = resolve_tag_commit("seeARMS/keystone", "v1.2.3", fetch_json=fake)
     detail = resolve_tag("seeARMS/keystone", "v1.2.3", fetch_json=fake)
@@ -47,8 +49,8 @@ def test_resolve_annotated_tag():
     tag_sha, commit = "b" * 40, "c" * 40
     responses = iter([
         {"object": {"sha": tag_sha, "type": "tag"}},
-        {"object": {"sha": commit, "type": "commit"},
-         "verification": {"verified": True, "reason": "valid"}},
+        {"object": {"sha": commit, "type": "commit"}},
+        {"sha": commit, "verification": {"verified": True, "reason": "valid"}},
     ])
     assert resolve_tag_commit("seeARMS/keystone", "v1.2.3",
                               fetch_json=lambda _: next(responses)) == commit
@@ -85,10 +87,13 @@ def test_discover_resolves_tag():
     def fake(url):
         if url.endswith("/releases/latest"):
             return {"tag_name": "v1.2.3", "draft": False, "prerelease": False}
+        if "/git/commits/" in url:
+            return {"sha": sha, "verification": {"verified": True, "reason": "valid"}}
         return {"object": {"sha": sha, "type": "commit"}}
     release = discover("core", fetch_json=fake)
     assert release["commit_sha"] == sha
     assert release["commit_resolved"] is True
+    assert release["commit_signature_verified"] is True
     assert release["installation_allowed"] is False
 
 
@@ -120,12 +125,14 @@ def test_tag_signature_reported_separately():
         {"object": {"sha": tag_sha, "type": "tag"}},
         {"object": {"sha": commit, "type": "commit"},
          "verification": {"verified": False, "reason": "unsigned"}},
+        {"sha": commit, "verification": {"verified": True, "reason": "valid"}},
     ])
     result = resolve_tag("seeARMS/keystone", "v1.2.3",
                          fetch_json=lambda _: next(responses))
     assert result["commit_resolved"] is True
     assert result["tag_signature_verified"] is False
     assert result["tag_signature_reason"] == "unsigned"
+    assert result["commit_signature_verified"] is True
 
 
 def test_commit_match_requires_clean_tree_for_source_tree_match():
@@ -149,3 +156,31 @@ def test_parse_release_preserves_immutable_and_asset_digests():
     result = parse_release(raw)
     assert result["immutable"] is True
     assert result["assets"][0]["digest"] == "sha256:" + "a" * 64
+
+
+
+def test_reject_commit_response_sha_mismatch():
+    from keystone_extensions.releases import resolve_tag
+    commit = "1" * 40
+
+    def fake(url):
+        if "/git/commits/" in url:
+            return {"sha": "2" * 40, "verification": {"verified": True}}
+        return {"object": {"sha": commit, "type": "commit"}}
+
+    with pytest.raises(ValueError, match="SHA mismatch"):
+        resolve_tag("seeARMS/keystone", "v1.2.3", fetch_json=fake)
+
+
+def test_commit_signature_unsigned_reported():
+    from keystone_extensions.releases import resolve_tag
+    commit = "3" * 40
+
+    def fake(url):
+        if "/git/commits/" in url:
+            return {"sha": commit, "verification": {"verified": False, "reason": "unsigned"}}
+        return {"object": {"sha": commit, "type": "commit"}}
+
+    result = resolve_tag("seeARMS/keystone", "v1.2.3", fetch_json=fake)
+    assert result["commit_signature_verified"] is False
+    assert result["commit_signature_reason"] == "unsigned"
