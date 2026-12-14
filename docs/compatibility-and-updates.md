@@ -41,3 +41,7 @@ No untested Keystone version is silently assumed compatible.
 ## Current baseline
 
 The project owner has an existing Keystone v0.1.14 installation. That is a local environment baseline, not yet a certified support range. No runtime compatibility claim is made by this initial scaffold.
+
+## Exact release gate
+
+The compatibility module checks the exact full Git commit and version of both release candidates. Unknown pairs, missing regression or rollback evidence, unverified service integration, missing backup verification and missing approval block promotion. This is a decision helper only: evidence must come from a trusted local pipeline. It does not authenticate evidence, discover releases, install updates or perform rollback.
