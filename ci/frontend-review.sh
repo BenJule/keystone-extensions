@@ -2,9 +2,14 @@
 # Run only inside an admitted, network-isolated FORGE build environment.
 set -euo pipefail
 umask 077
-test "$#" = 2
+test "$#" = 3
 core=$(realpath "$1")
 candidate=$(realpath "$2")
+expected_candidate="$3"
+[[ "$expected_candidate" =~ ^[0-9a-f]{40}$ ]]
+test "$(git -C "$candidate" rev-parse HEAD)" = "$expected_candidate"
+test -z "$(git -C "$candidate" status --porcelain --untracked-files=all)"
+test "$(sha256sum "$core/web/package-lock.json" | cut -d' ' -f1)" = e78a97cd57011dc7f6358de90ff3be97a9bb8459cfa02db3f45629677ea5011c
 test "$(git -C "$core" rev-parse HEAD)" = 1e7dfdd155f4f959447b659fe739777e9c88e2e7
 test "$(node --version)" = v24.24.0
 test "$(npm --version)" = 11.21.3
